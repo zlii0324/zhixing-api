@@ -1,0 +1,13 @@
+**
+!alembic.ini
+!requirements.lock
+!app/
+!app/**
+!migrations/
+!migrations/**
+!scripts/
+!scripts/**
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+**/.env*

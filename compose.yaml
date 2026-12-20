@@ -1,0 +1,69 @@
+name: zhixing-training
+
+x-server: &server
+  build: .
+  image: zhixing-training-api:local
+  environment: &runtime
+    DB__HOST:
+    DB__USER:
+    DB__PASSWORD:
+    DB__DATABASE:
+    DB__PORT:
+    DATABASE_URL:
+    EMPLOYEE_SOURCE: "${EMPLOYEE_SOURCE:-sso}"
+
+x-model-runtime: &model-runtime
+  <<: *runtime
+  LOCAL_PRACTICE: "${LOCAL_PRACTICE:-0}"
+  INTERNAL_SERVICE_HOSTS: "${INTERNAL_SERVICE_HOSTS:-}"
+  LLM__BASE_URL: "${LLM__BASE_URL:-}"
+  LLM__MODEL: "${LLM__MODEL:-}"
+  LLM__API_KEY: "${LLM__API_KEY:-}"
+
+services:
+  api:
+    <<: *server
+    environment:
+      <<: *model-runtime
+      SERVER__PORT: "${SERVER__PORT:-8001}"
+      WEKNORA_KB_IDS: "${WEKNORA_KB_IDS:-}"
+      SESSION_TTL_SECONDS: "${SESSION_TTL_SECONDS:-3600}"
+      KHM_BASE: "${KHM_BASE:-}"
+      AICHAT_APP_ID: "${AICHAT_APP_ID:-}"
+      GENERAL_AICHAT_APP_ID: "${GENERAL_AICHAT_APP_ID:-}"
+      TRAINING_REPORT_TTL_SECONDS: "${TRAINING_REPORT_TTL_SECONDS:-1800}"
+      TRAINING_REPORT_SECRET: "${TRAINING_REPORT_SECRET:-}"
+      TRAINING_AGENT_KEY: "${TRAINING_AGENT_KEY:-}"
+      TRAINING_AGENT_BASE_URL: "${TRAINING_AGENT_BASE_URL:-}"
+      TRAINING_AGENT_APP_ID: "${TRAINING_AGENT_APP_ID:-}"
+    ports: ["127.0.0.1:${SERVER__PORT:-8001}:8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  worker:
+    <<: *server
+    environment: *model-runtime
+    command: ["python", "-m", "app.worker"]
+
+  sso-sync:
+    <<: *server
+    profiles: ["sso"]
+    environment:
+      <<: *runtime
+      SSO_SYNC_INTERVAL_SECONDS: "${SSO_SYNC_INTERVAL_SECONDS:-0}"
+    command: ["python", "-m", "app.sso_sync"]
+
+  wiki-sync:
+    <<: *server
+    profiles: ["wiki"]
+    environment:
+      <<: *runtime
+      INTERNAL_SERVICE_HOSTS: "${INTERNAL_SERVICE_HOSTS:-}"
+      WEKNORA_BASE_URL: "${WEKNORA_BASE_URL:-}"
+      WEKNORA_KB_IDS: "${WEKNORA_KB_IDS:-}"
+      WEKNORA_API_KEY: "${WEKNORA_API_KEY:-}"
+      WEKNORA_SYNC_INTERVAL_SECONDS: "${WEKNORA_SYNC_INTERVAL_SECONDS:-0}"
+    command: ["python", "-m", "app.weknora_sync"]

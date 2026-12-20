@@ -1,0 +1,15 @@
+services:
+  student:
+    build:
+      context: ../zhixing-student
+      args:
+        VITE_KNOWLEDGE_BRAIN_URL: "${VITE_KNOWLEDGE_BRAIN_URL:-}"
+    ports: ["127.0.0.1:5173:80"]
+    depends_on:
+      api: {condition: service_healthy}
+  admin:
+    build:
+      context: ../zhixing-admin
+    ports: ["127.0.0.1:5174:80"]
+    depends_on:
+      api: {condition: service_healthy}
